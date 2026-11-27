@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090710">
+    <meta name="description" content="CUBE MASTER - تعلم وحل مكعب روبيك">
+    <title>CUBE MASTER</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+    <!-- شاشة التطبيق -->
+    <div class="app" id="app">
+
+        <!-- رأس الصفحة -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon">🧊</div>
+                <div class="brand-text">
+                    <h1>CUBE <span>MASTER</span></h1>
+                    <small>حل • تعلم • تطور</small>
+                </div>
+            </div>
+
+            <button class="icon-btn" onclick="app.navigate('settings')" aria-label="الإعدادات">
+                ⚙
+            </button>
+        </header>
+
+        <!-- محتوى الصفحات -->
+        <main id="main-content">
+
+            <!-- ================= الرئيسية ================= -->
+            <section class="page active" id="home">
+
+                <div class="welcome">
+                    <span class="welcome-tag">WELCOME TO CUBE MASTER</span>
+                    <h2>أتقن المكعب،<br><span>حطّم أرقامك.</span></h2>
+                    <p>تعلم، تدرب، وحسّن وقتك خطوة بخطوة.</p>
+                </div>
+
+                <!-- المكعب الرئيسي -->
+                <div class="hero-cube">
+                    <div class="cube-glow"></div>
+                    <div class="cube-placeholder" id="home-cube">
+                        <div class="cube-emoji">🧊</div>
+                    </div>
+                    <div class="cube-label">RUBIK'S CUBE</div>
+                </div>
+
+                <!-- تايمر سريع -->
+                <div class="timer-card">
+                    <div class="card-heading">
+                        <span>⏱️ تدريب السرعة</span>
+                        <span class="live-badge">READY</span>
+                    </div>
+
+                    <div class="timer-display" id="home-time">00:00.00</div>
+
+                    <button class="primary-btn" onclick="app.navigate('timer')">
+                        <span>ابدأ التوقيت</span>
+                        <span>←</span>
+                    </button>
+                </div>
+
+                <!-- الخدمات -->
+                <div class="section-heading">
+                    <h3>أدواتك</h3>
+                    <span>TOOLS</span>
+                </div>
+
+                <div class="tools-grid">
+
+                    <button class="tool-card scan-card" onclick="app.navigate('scanner')">
+                        <div class="tool-icon">📷</div>
+                        <h3>مسح المكعب</h3>
+                        <p>امسح ألوان مكعبك</p>
+                        <span class="tool-arrow">←</span>
+                    </button>
+
+                    <button class="tool-card cube-card" onclick="app.navigate('cube')">
+                        <div class="tool-icon">🧊</div>
+                        <h3>مكعب 3D</h3>
+                        <p>شاهد وحرك المكعب</p>
+                        <span class="tool-arrow">←</span>
+                    </button>
+
+                    <button class="tool-card learn-card" onclick="app.navigate('learn')">
+                        <div class="tool-icon">📚</div>
+                        <h3>التعليم</h3>
+                        <p>الحالات والخوارزميات</p>
+                        <span class="tool-arrow">←</span>
+                    </button>
+
+                    <button class="tool-card stats-card" onclick="app.navigate('stats')">
+                        <div class="tool-icon">🏆</div>
+                        <h3>إحصائياتي</h3>
+                        <p>تابع مستواك وأوقاتك</p>
+                        <span class="tool-arrow">←</span>
+                    </button>
+
+                </div>
+
+                <!-- آخر نشاط -->
+                <div class="section-heading">
+                    <h3>رحلة التطور</h3>
+                    <span>YOUR JOURNEY</span>
+                </div>
+
+                <div class="journey-card">
+                    <div class="journey-icon">⚡</div>
+                    <div>
+                        <h3>جاهز للتحدي؟</h3>
+                        <p>ابدأ أول محاولة وسجل وقتك حتى تتابع تطورك.</p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ================= التايمر ================= -->
+            <section class="page" id="timer">
+
+                <div class="page-header">
+                    <span class="page-tag">SPEED TRAINING</span>
+                    <h2>تايمر الحل</h2>
+                    <p>استعد، ركّز، وحطّم رقمك.</p>
+                </div>
+
+                <div class="timer-main-card">
+                    <div class="timer-status" id="timer-status">جاهز</div>
+                    <div class="timer-display big" id="timer-display">00:00.00</div>
+                    <div class="timer-instruction">اضغط بدء لتسجيل محاولة</div>
+
+                    <button class="primary-btn" id="timer-start">
+                        ابدأ
+                    </button>
+
+                    <button class="secondary-btn" id="timer-reset">
+                        إعادة ضبط
+                    </button>
+                </div>
+
+                <div class="scramble-card">
+                    <div class="card-heading">
+                        <h3>خلطة المكعب</h3>
+                        <span>SCRAMBLE</span>
+                    </div>
+
+                    <div class="scramble-text" id="scramble">
+                        اضغط توليد خلطة
+                    </div>
+
+                    <button class="secondary-btn" id="new-scramble">
+                        🔀 خلطة جديدة
+                    </button>
+                </div>
+
+                <div class="section-heading">
+                    <h3>آخر المحاولات</h3>
+                </div>
+
+                <div id="timer-history" class="history-list">
+                    <div class="empty-state">بعد تسجيل محاولاتك ستظهر هنا.</div>
+                </div>
+
+            </section>
+
+            <!-- ================= ماسح المكعب ================= -->
+            <section class="page" id="scanner">
+
+                <div class="page-header">
+                    <span class="page-tag">CUBE SCANNER</span>
+                    <h2>مسح المكعب</h2>
+                    <p>امسح الوجوه الستة حتى نرسم مكعبك.</p>
+                </div>
+
+                <div class="scanner-card">
+                    <div class="scanner-visual">
+                        <div class="camera-icon">📷</div>
+                        <div class="scanner-frame">
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+
+                    <div class="scanner-message" id="scanner-message">
+                        الكاميرا والمسح راح نفعّلهم بملف الماسح.
+                    </div>
+
+                    <button class="primary-btn" id="scan-start">
+                        تشغيل الكاميرا
+                    </button>
+
+                    <button class="secondary-btn" id="scan-manual">
+                        إدخال الألوان يدويًا
+                    </button>
+                </div>
+
+                <div class="scan-progress">
+                    <div class="card-heading">
+                        <span>الوجوه الممسوحة</span>
+                <span id="scan-count">0 / 6</span>
+                    </div>
+                    <div class="progress-bar">
+                    <div id="scan-progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="scan-faces" id="scan-faces">
+                    <div class="scan-face">U <span>⬜</span></div>
+                    <div class="scan-face">R <span>🟥</span></div>
+                    <div class="scan-face">F <span>🟩</span></div>
+                    <div class="scan-face">D <span>🟨</span></div>
+                    <div class="scan-face">L <span>🟧</span></div>
+                    <div class="scan-face">B <span>🟦</span></div>
+                </div>
+
+            </section>
+
+            <!-- ================= مكعب 3D ================= -->
+            <section class="page" id="cube">
+
+                <div class="page-header">
+                    <span class="page-tag">3D CUBE</span>
+                    <h2>المكعب الافتراضي</h2>
+                    <p>هنا راح يكون مكعب ثلاثي الأبعاد قابل للتحريك.</p>
+                </div>
+
+                <div class="cube-viewer-card">
+                    <div id="cube3d-container">
+                        <div class="cube-placeholder">
+                            <div class="cube-emoji">🧊</div>
+                        </div>
+                    </div>
+
+                    <div class="cube-controls">
+                        <button class="icon-btn" id="cube-rotate-left">↶</button>
+                        <button class="icon-btn" id="cube-rotate-up">↑</button>
+                        <button class="icon-btn" id="cube-rotate-down">↓</button>
+                        <button class="icon-btn" id="cube-rotate-right">↷</button>
+                    </div>
+
+                    <p class="cube-hint">سيتم ربط الحركة والمحاكاة بملف المكعب.</p>
+                </div>
+
+                <button class="secondary-btn" id="cube-reset">
+                    إعادة المكعب لوضعه الطبيعي
+                </button>
+
+            </section>
+
+            <!-- ================= التعليم ================= -->
+            <section class="page" id="learn">
+
+                <div class="page-header">
+                    <span class="page-tag">CUBE ACADEMY</span>
+                    <h2>تعلم حل المكعب</h2>
+                    <p>دروس، حالات، وخوارزميات من لوحة التعليم.</p>
+                </div>
+
+                <div class="learn-banner">
+                    <div class="learn-banner-icon">🎓</div>
+                    <h3>تعلم بطريقتك</h3>
+                    <p>اختر طريقة الحل وشاهد الحالات والخطوات بالتفصيل.</p>
+                </div>
+
+                <div class="learn-methods" id="learn-methods">
+                    <button class="method-btn active" data-method="beginner">المبتدئين</button>
+                    <button class="method-btn" data-method="cfop">CFOP</button>
+                    <button class="method-btn" data-method="oll">OLL</button>
+                    <button class="method-btn" data-method="pll">PLL</button>
+                </div>
+
+                <div class="section-heading">
+                    <h3>الحالات التعليمية</h3>
+                    <span>ALGORITHMS</span>
+                </div>
+
+                <div id="learn-cases" class="learn-cases">
+                    <div class="empty-state">
+                        الحالات والخوارزميات راح تُحمّل من ملف التعليم.
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ================= الإحصائيات ================= -->
+            <section class="page" id="stats">
+
+                <div class="page-header">
+                    <span class="page-tag">YOUR PERFORMANCE</span>
+                    <h2>إحصائياتك</h2>
+                    <p>كل محاولة تقربك من رقمك الأفضل.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-icon">🏆</span>
+                        <small>أفضل وقت</small>
+                        <strong id="stat-best">--</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span class="stat-icon">⏱</span>
+                        <small>المتوسط</small>
+                        <strong id="stat-average">--</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span class="stat-icon">⚡</span>
+                        <small>المحاولات</small>
+                        <strong id="stat-count">0</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span class="stat-icon">📈</span>
+                        <small>آخر حل</small>
+                        <strong id="stat-last">--</strong>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <h3>سجل الحلول</h3>
+                </div>
+
+                <div id="stats-history" class="history-list">
+                    <div class="empty-state">سجل الحلول سيظهر هنا.</div>
+                </div>
+
+            </section>
+
+            <!-- ================= الإعدادات ================= -->
+            <section class="page" id="settings">
+
+                <div class="page-header">
+                    <span class="page-tag">APP SETTINGS</span>
+                    <h2>الإعدادات</h2>
+                    <p>خصّص تجربتك في CUBE MASTER.</p>
+                </div>
+
+                <div class="settings-list">
+
+                    <div class="setting-item">
+                        <div>
+                            <h3>الملف الشخصي</h3>
+                            <p>اسم اللاعب</p>
+                        </div>
+                        <span>👤</span>
+                    </div>
+
+                    <div class="setting-item">
+                        <div>
+                            <h3>الأصوات</h3>
+                            <p>أصوات التايمر والتنبيهات</p>
+                        </div>
+                        <span>🔊</span>
+                    </div>
+
+                    <div class="setting-item">
+                        <div>
+                            <h3>المظهر</h3>
+                            <p>الثيم الأسود والبنفسجي</p>
+                        </div>
+                        <span>🎨</span>
+                    </div>
+
+                    <div class="setting-item">
+                        <div>
+                            <h3>عن التطبيق</h3>
+                            <p>CUBE MASTER</p>
+                        </div>
+                        <span>🧊</span>
+                    </div>
+
+                </div>
+
+                <div class="app-version">CUBE MASTER • VERSION 1.0</div>
+
+            </section>
+
+        </main>
+
+        <!-- شريط التنقل السفلي -->
+        <nav class="bottom-nav" id="bottom-nav">
+
+            <button class="nav-item active" data-page="home">
+                <span class="nav-icon">⌂</span>
+                <span>الرئيسية</span>
+            </button>
+
+            <button class="nav-item" data-page="timer">
+                <span class="nav-icon">⏱</span>
+                <span>التايمر</span>
+            </button>
+
+            <button class="nav-item" data-page="scanner">
+                <span class="nav-icon">▣</span>
+                <span>المسح</span>
+            </button>
+
+            <button class="nav-item" data-page="learn">
+                <span class="nav-icon">▤</span>
+                <span>التعليم</span>
+            </button>
+
+            <button class="nav-item" data-page="stats">
+                <span class="nav-icon">▥</span>
+                <span>إحصائيات</span>
+            </button>
+
+        </nav>
+
+    </div>
+
+    <!-- ملفات JavaScript -->
+    <script src="script.js"></script>
+    <script src="cube.js"></script>
+    <script src="scanner.js"></script>
+    <script src="learn.js"></script>
+
+</body>
+          </html>
+                      
