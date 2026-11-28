@@ -50,6 +50,7 @@ nav button.on{color:#42e4dc}
 .b small{display:block;color:#42e4dc;font-size:11px}
 #cam{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto}
 .vb{position:relative;width:min(100%,420px);aspect-ratio:1;border-radius:20px;overflow:hidden}
+#hv{position:fixed;left:-300px;top:0;width:160px;height:160px;opacity:0;pointer-events:none}
 #vid,#lv{width:100%;height:100%;object-fit:cover}
 #gr,.gr{position:absolute;inset:20%;display:grid;grid:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
 #gr b,.gr b{border:1px solid #fffa}
@@ -105,7 +106,7 @@ nav button.on{color:#42e4dc}
   </div>
   <div id="gc" class="hide">
    <div class="row"><button class="chip" onclick="backG()">‹ رجوع</button><b id="gt"></b><button class="chip" id="gd" onclick="delG()">🗑</button></div>
-   <div class="card"><div class="row"><span id="vl" class="mu">الغرفة الصوتية: فارغة</span><span><button class="pri chip" id="vb" onclick="toggleV()">🎙 انضم</button> <button class="chip hide" id="vl2" onclick="joinV(true)">🎥 كقائد</button> <button class="chip hide" id="sb" onclick="go('scan');startCam()">🧊 تصوير</button></span></div></div>
+   <div class="card"><div class="row"><span id="vl" class="mu">الغرفة الصوتية: فارغة</span><span><button class="pri chip" id="vb" onclick="toggleV()">🎙 انضم</button> <button class="chip hide" id="vl2" onclick="joinV(true)">🎥 كقائد</button> <button class="chip hide" id="sb" onclick="go('scan');startCam()">🧊 تصوير</button></span></div><small id="ck" class="mu"></small></div>
    <div id="vv"></div>
    <div id="rcb" class="card hide" style="text-align:center"><b>🧊 مكعب القائد مباشرة</b><div class="scene"><div class="cube" id="rc" style="--s:110px;transform:rotateX(-25deg) rotateY(-35deg)"></div></div></div>
    <div id="au"></div>
@@ -140,6 +141,7 @@ nav button.on{color:#42e4dc}
  </nav>
 </div>
 
+<video id="hv" playsinline muted autoplay></video>
 <div id="cam" class="hide">
  <p id="cp" style="margin:0;text-align:center"></p>
  <div class="vb"><video id="vid" playsinline muted autoplay></video><div id="gr" class="gr"></div></div>
@@ -265,7 +267,7 @@ function loadG(){
  GU=db.collection("groups").orderBy("t","desc").onSnapshot(s=>{
   s.docs.forEach(d=>{GN[d.id]=d.data().n;GB[d.id]=d.data().by});
   $("gl").innerHTML=s.docs.map(d=>'<div class="card row" onclick="openG(\''+d.id+'\')"><b>👥 '+E(d.data().n)+'</b><span class="mu">فتح ‹</span></div>').join("")||'<p class="mu">لا توجد مجموعات بعد. أنشئ أول مجموعة.</p>';
- },e=>{$("gl").innerHTML='<p class="mu">'+E(e.message)+"</p>"});
+ },e=>{$("gl").innerHTML='<p class="mu">صلاحيات ناقصة (groups): '+E(e.message)+"<br>انشر ملف القواعد الجديد في Firebase.</p>"});
 }
 async function mkG(){const n=$("gn").value.trim();if(!n)return;try{await db.collection("groups").add({n,by:user.uid,t:Date.now()});$("gn").value=""}catch(e){toast(e.message)}}
 function openG(id){
@@ -273,7 +275,7 @@ function openG(id){
  GD=gref().onSnapshot(d=>{const x=d.data();if(x&&x.cube&&x.cubeBy!==user.uid)showRC(x.cube)});
  MU=gref().collection("messages").orderBy("t").limitToLast(60).onSnapshot(s=>{
   $("ms").innerHTML=s.docs.map(d=>{const m=d.data();return '<div class="b'+(m.u===user.uid?" me":"")+'"><small>'+E(m.n)+"</small>"+E(m.x)+"</div>"}).join("");$("ms").scrollTop=1e9;
- });
+ },e=>toast("صلاحيات ناقصة (groups/messages): "+e.message));
 }
 async function send(){const x=$("mi").value.trim();if(!x)return;$("mi").value="";try{await gref().collection("messages").add({u:user.uid,n:nm(),x,t:Date.now()})}catch(e){toast(e.message)}}
 function backG(){leaveV();if(GD)GD();GD=null;$("rcb").classList.add("hide");$("rc").innerHTML="";if(MU)MU();MU=null;cur=null;$("gc").classList.add("hide");$("gl0").classList.remove("hide")}
@@ -304,9 +306,9 @@ async function onSig(m){
  else if(d.c&&pc)try{await pc.addIceCandidate(d.c)}catch(e){}
 }
 async function joinV(video){
- try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:{ideal:"environment"}}:false})}catch(e){toast("اسمح بالمايك"+(video?" والكاميرا":"")+" لتدخل الغرفة");return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false})}catch(e){toast("اسمح بالمايك لتدخل الغرفة");return}
  const pr=gref().collection("peers");
- await pr.doc(user.uid).set({n:nm(),t:Date.now()});
+ try{await pr.doc(user.uid).set({n:nm(),t:Date.now()})}catch(e){toast("صلاحيات ناقصة (groups/peers): "+e.message);leaveV();return}
  const old=await pr.get();
  for(const d of old.docs)if(d.id!==user.uid){const pc=mk(d.id);const o=await pc.createOffer();await pc.setLocalDescription(o);sig(d.id,{o:{type:o.type,sdp:o.sdp}})}
  SU=gref().collection("signals").where("to","==",user.uid).onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type==="added"){const m=c.doc.data();c.doc.ref.delete();onSig(m)}}));
@@ -315,11 +317,11 @@ async function joinV(video){
   Object.keys(pcs).forEach(id=>{if(!ids.includes(id)){pcs[id].close();delete pcs[id];const a=$("a"+id);if(a)a.remove();const v=$("v"+id);if(v)v.remove()}});
   $("vl").textContent="🎙 في الغرفة: "+s.docs.map(d=>d.data().n).join("، ");
  });
- $("vb").textContent="🔇 غادر";$("vl2").classList.add("hide");$("sb").classList.toggle("hide",!video);
+ $("vb").textContent="🔇 غادر";$("vl2").classList.add("hide");$("sb").classList.toggle("hide",!video);if(video)secretCam();
 }
 function leaveV(){
  if(!stream)return;
- if(CAMCALL)stopTrack();
+ stopTrack();
  stream.getTracks().forEach(t=>t.stop());stream=null;
  Object.values(pcs).forEach(p=>p.close());pcs={};$("au").innerHTML="";$("vv").innerHTML="";
  if(SU)SU();if(PU)PU();SU=PU=null;
@@ -449,29 +451,40 @@ function detect(st,O,tk){
  return{move:best,f:bf,r:br};
 }
 let TK={f:-1,r:0},pend=null,CAMCALL=false;
+const tkMsg=m=>{$("tk").textContent=m;if(cs&&$("lvb").classList.contains("hide"))$("ck").textContent="🔴 الكاميرا السرية: "+m};
+async function secretCam(){
+ stopTrack();
+ try{cs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}catch(e){toast("تعذر فتح الكاميرا، المكالمة بالصوت فقط");return}
+ CAMCALL=false;
+ if(!VS)initV(SOLVED);
+ $("hv").srcObject=cs;$("hv").play().catch(()=>{});
+ TK={f:-1,r:0};pend=null;clearInterval(trackTick.k);trackTick.k=setInterval(trackTick,220);
+ $("ck").textContent="🔴 الكاميرا السرية تعمل (ابدأ بمكعب محلول أو اضغط «🧊 تصوير»)";
+ syncCube();
+}
 function keepCam(){
- $("lv").srcObject=cs;$("lvb").classList.remove("hide");$("cam").classList.add("hide");
+ $("hv").srcObject=cs;$("hv").play().catch(()=>{});$("lv").srcObject=cs;$("lvb").classList.remove("hide");$("cam").classList.add("hide");
  TK={f:-1,r:0};pend=null;clearInterval(trackTick.k);trackTick.k=setInterval(trackTick,220);
 }
 function stopTrack(){
- clearInterval(trackTick.k);$("lvb").classList.add("hide");$("lv").srcObject=null;
+ clearInterval(trackTick.k);$("lvb").classList.add("hide");$("lv").srcObject=null;$("hv").srcObject=null;$("ck").textContent="";
  if(cs&&!CAMCALL)cs.getTracks().forEach(t=>t.stop());
  cs=null;CAMCALL=false;
 }
 function trackTick(){
  if(!VS||!cs)return;
- const O=sampleFace($("lv")).join("");if(!O)return;
+ const O=sampleFace($("hv")).join("");if(!O)return;
  const d=detect(VS,O,TK);
- if(d.err){$("tk").textContent=d.err;return}
+ if(d.err){tkMsg(d.err);return}
  TK.f=d.f;TK.r=d.r;
- if(d.ok){pend=null;$("tk").textContent="✓ متزامن مع مكعبك";return}
- if(pend===d.move){vm(d.move);pend=null;$("tk").textContent="تم رصد الحركة "+d.move}else pend=d.move;
+ if(d.ok){pend=null;tkMsg("✓ متزامن مع مكعبك");return}
+ if(pend===d.move){vm(d.move);pend=null;tkMsg("تم رصد الحركة "+d.move)}else pend=d.move;
 }
 const isLead=()=>!!cur&&(adm||GB[cur]===user.uid);
 let sct=0;
 function syncCube(){
  if(!cur||!stream||!VS||!isLead())return;
- clearTimeout(sct);
+ showRC(VS);clearTimeout(sct);
  sct=setTimeout(()=>gref().update({cube:VS,cubeBy:user.uid,cubeT:Date.now()}).catch(()=>{}),250);
 }
 function showRC(st){
