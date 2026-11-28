@@ -52,7 +52,7 @@ nav button.on{color:#42e4dc}
 .vb{position:relative;width:min(100%,420px);aspect-ratio:1;border-radius:20px;overflow:hidden}
 #hv{position:fixed;left:-300px;top:0;width:160px;height:160px;opacity:0;pointer-events:none}
 #vid,#lv{width:100%;height:100%;object-fit:cover}
-#gr,.gr{position:absolute;inset:20%;display:grid;grid:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
+#gr,.gr{display:none;position:absolute;inset:20%;display:grid;grid:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
 #gr b,.gr b{border:1px solid #fffa}
 #fg{display:grid;grid:repeat(3,44px)/repeat(3,44px);gap:4px}#fg button{padding:0;border-radius:8px}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:120;background:#262850;padding:10px 16px;border-radius:12px;transition:opacity .3s}
@@ -340,7 +340,7 @@ async function startCam(){
  else{CAMCALL=false;try{cs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}catch(e){toast("اسمح بالكاميرا للمتابعة");return}}
  $("vid").srcObject=cs;$("cam").classList.remove("hide");fi=0;SC=[];FACE=Array(9).fill("_");camUI();
 }
-function camUI(){$("cp").innerHTML="الوجه "+(fi+1)+" من 6: وجّه الوجه ذا المركز <b>"+FO[fi][1]+"</b> داخل الشبكة ثم اضغط «التقاط». صحّح أي لون خاطئ بلمسه.";drawF()}
+function camUI(){$("cp").innerHTML="الوجه "+(fi+1)+" من 6: وجّه الوجه ذا المركز <b>"+FO[fi][1]+"</b> للكاميرا في أي مكان من الصورة (لا يلزم مربع) ثم اضغط «التقاط». صحّح أي لون خاطئ بلمسه.";drawF()}
 function drawF(){$("fg").innerHTML=FACE.map((c,i)=>'<button style="background:'+C[c]+'" onclick="cyc('+i+')"></button>').join("")}
 function cyc(i){const o="WYROGB",k=o.indexOf(FACE[i]);FACE[i]=o[(k+1)%6];drawF()}
 function cls(r,g,b){
@@ -351,23 +351,100 @@ function cls(r,g,b){
  if(h<10||h>=340)return"R";if(h<38)return"O";if(h<75)return"Y";if(h<170)return"G";return"B";
 }
 const SCV=document.createElement("canvas");
-function sampleFace(v){
- const w=v.videoWidth,h=v.videoHeight;if(!w)return[];
- SCV.width=w;SCV.height=h;
- const g=SCV.getContext("2d",{willReadFrequently:true});g.drawImage(v,0,0);
- const z=Math.min(w,h)*.6,x0=(w-z)/2,y0=(h-z)/2,o=[];
- for(let r=0;r<3;r++)for(let k=0;k<3;k++){
-  const d=g.getImageData(x0+z*(k+.5)/3-8,y0+z*(r+.5)/3-8,16,16).data;
-  let R=0,G=0,B=0;
-  for(let i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2]}
-  const n=d.length/4;o.push(cls(R/n,G/n,B/n));
+/* ===== اكتشاف وجه المكعب تلقائياً (بدون مربع) ===== */
+function pixClass(r,g,b){
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0,v=mx/255;
+ if(v<.22)return"";
+ if(s<.22)return v>.7?"W":"";
+ if(s<.4)return"";
+ return cls(r,g,b);
+}
+function findBlobs(cl,W,H){
+ const seen=new Uint8Array(W*H),out=[];
+ for(let i=0;i<W*H;i++){
+  if(!cl[i]||seen[i])continue;
+  const c=cl[i],st=[i];seen[i]=1;
+  let a=0,sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
+  while(st.length){
+   const p=st.pop(),x=p%W,y=(p/W)|0;
+   a++;sx+=x;sy+=y;
+   if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   if(x>0&&!seen[p-1]&&cl[p-1]===c){seen[p-1]=1;st.push(p-1)}
+   if(x<W-1&&!seen[p+1]&&cl[p+1]===c){seen[p+1]=1;st.push(p+1)}
+   if(y>0&&!seen[p-W]&&cl[p-W]===c){seen[p-W]=1;st.push(p-W)}
+   if(y<H-1&&!seen[p+W]&&cl[p+W]===c){seen[p+W]=1;st.push(p+W)}
+  }
+  const bw=x1-x0+1,bh=y1-y0+1;
+  if(a>=30&&a<=W*H*.08&&bw/bh>.55&&bw/bh<1.8&&a/(bw*bh)>.55)out.push({c,x:sx/a,y:sy/a,s:Math.sqrt(a)});
+ }
+ return out;
+}
+function fitGrid(B){
+ if(B.length<6)return null;
+ const ss=B.map(b=>b.s).sort((a,b)=>a-b),m=ss[ss.length>>1];
+ const C=B.filter(b=>b.s>m*.6&&b.s<m*1.5);
+ if(C.length<6)return null;
+ let best=null;
+ for(const c of C){
+  const nb=C.filter(b=>b!==c).map(b=>({b,d:Math.hypot(b.x-c.x,b.y-c.y)})).sort((a,b)=>a.d-b.d);
+  if(nb.length<5)continue;
+  const p=nb[1].d;
+  if(p<m*.9||p>m*2)continue;
+  let t=Math.atan2(nb[0].b.y-c.y,nb[0].b.x-c.x);
+  while(t>=Math.PI/4)t-=Math.PI/2;
+  while(t<-Math.PI/4)t+=Math.PI/2;
+  const ux=Math.cos(t),uy=Math.sin(t),vx=-uy,vy=ux,cells=Array(9).fill(null);
+  let n=0;
+  for(const b of C){
+   const dx=b.x-c.x,dy=b.y-c.y,i=Math.round((dx*ux+dy*uy)/p),j=Math.round((dx*vx+dy*vy)/p);
+   if(Math.abs(i)>1||Math.abs(j)>1)continue;
+   if(Math.hypot(dx-(i*ux+j*vx)*p,dy-(i*uy+j*vy)*p)>p*.35)continue;
+   const k=(j+1)*3+i+1;
+   if(!cells[k]){cells[k]=b;n++}
+  }
+  if(n>=6&&(!best||n>best.n))best={n,c,p,ux,uy,vx,vy,cells};
+ }
+ return best;
+}
+function avgAt(dt,W,H,x,y){
+ x=Math.round(x);y=Math.round(y);
+ if(x<3||y<3||x>=W-3||y>=H-3)return"_";
+ let R=0,G=0,B=0,n=0;
+ for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const q=((y+j)*W+x+i)*4;R+=dt[q];G+=dt[q+1];B+=dt[q+2];n++}
+ return cls(R/n,G/n,B/n);
+}
+function gridColors(g,dt,W,H){
+ const o=[];
+ for(let k=0;k<9;k++){
+  if(g.cells[k]){o.push(g.cells[k].c);continue}
+  const i=k%3-1,j=((k/3)|0)-1;
+  o.push(avgAt(dt,W,H,g.c.x+(i*g.ux+j*g.vx)*g.p,g.c.y+(i*g.uy+j*g.vy)*g.p));
  }
  return o;
+}
+function boxColors(dt,W,H){
+ const z=Math.min(W,H)*.6,x0=(W-z)/2,y0=(H-z)/2,o=[];
+ for(let r=0;r<3;r++)for(let k=0;k<3;k++)o.push(avgAt(dt,W,H,x0+z*(k+.5)/3,y0+z*(r+.5)/3));
+ return o;
+}
+function readFace(dt,W,H){
+ const cl=new Array(W*H);
+ for(let i=0;i<W*H;i++)cl[i]=pixClass(dt[i*4],dt[i*4+1],dt[i*4+2]);
+ const g=fitGrid(findBlobs(cl,W,H));
+ return g?{f:gridColors(g,dt,W,H),found:true}:{f:boxColors(dt,W,H),found:false};
+}
+function sampleFace(v){
+ const w=v.videoWidth,h=v.videoHeight;if(!w)return[];
+ const W=200,H=Math.round(200*h/w);SCV.width=W;SCV.height=H;
+ const g=SCV.getContext("2d",{willReadFrequently:true});g.drawImage(v,0,0,W,H);
+ const r=readFace(g.getImageData(0,0,W,H).data,W,H);
+ sampleFace.found=r.found;return r.f;
 }
 function cap(){
  const f=sampleFace($("vid"));
  if(!f.length){toast("الكاميرا لم تجهز بعد");return}
  FACE=f;drawF();
+ if(!sampleFace.found)toast("لم أجد المكعب تلقائياً، قرّبه أكثر وبإضاءة أوضح");
 }
 function nxt(){
  if(FACE.includes("_")){toast("التقط الوجه أولاً");return}
@@ -378,7 +455,17 @@ function nxt(){
 function endCam(){if(cs&&!CAMCALL)cs.getTracks().forEach(t=>t.stop());cs=null;CAMCALL=false;$("vid").srcObject=null;$("cam").classList.add("hide")}
 let rx=-25,ry=-35;
 function showCube(st){initV(st);syncCube();toast("تم رسم مكعبك ✓")}
-const rotC=()=>$("vc").style.transform="rotateX("+rx+"deg) rotateY("+ry+"deg)";
+let ORI="",oriAng=0;
+const FROT=["rotateX(-90deg)","rotateY(-90deg)","","rotateX(90deg)","rotateY(90deg)","rotateY(180deg)"];
+const rotC=()=>{
+ const c=$("vc");
+ c.style.transition=dr?"none":"transform .6s";
+ c.style.transform="rotateX("+rx+"deg) rotateY("+ry+"deg)"+ORI;
+};
+function setOri(f,r){
+ oriAng=oriAng+((((r*90-oriAng)%360)+540)%360-180);
+ ORI=" rotateZ("+oriAng+"deg) "+FROT[f];rotC();
+}
 
 /* ===== محرّك حركات المكعب (هندسي: يدوّر الملصقات في الفضاء) ===== */
 const FD=[[[0,1,0],[1,0,0],[0,0,1]],[[1,0,0],[0,0,-1],[0,-1,0]],[[0,0,1],[1,0,0],[0,-1,0]],[[0,-1,0],[1,0,0],[0,0,-1]],[[-1,0,0],[0,0,1],[0,-1,0]],[[0,0,-1],[-1,0,0],[0,-1,0]]];
@@ -407,7 +494,7 @@ const run=(st,alg)=>alg.trim().split(/\s+/).filter(okMove).reduce((s2,m)=>turn(s
 let VS=null,hist=[];
 function paint(el,st){el.querySelectorAll("i").forEach((e,k)=>e.style.background=C[st[k]||"_"])}
 function initV(st){
- VS=st;hist=[];
+ VS=st;hist=[];ORI="";oriAng=0;
  $("cv").classList.remove("hide");$("vc").innerHTML=cubeHTML(st);rotC();
  $("mv").innerHTML="URFDLB".split("").flatMap(f=>[f,f+"'"]).map(m=>'<button class="chip" onclick="vm(\''+m+'\')">'+m+"</button>").join("");
 }
@@ -439,7 +526,7 @@ function detect(st,O,tk){
   if(st[f*9+4]!==O[4])continue;
   for(let r=0;r<4;r++){const s=sc9(facePat(st,f,r),O)*2+(tk.f===f&&tk.r===r?1:0);if(s>bs){bs=s;bf=f;br=r}}
  }
- if(bf<0)return{err:"وجّه وجهاً كاملاً داخل الشبكة"};
+ if(bf<0)return{err:"وجّه وجهاً كاملاً للكاميرا"};
  const cur=bs>>1;
  if(cur>=8)return{ok:true,f:bf,r:br};
  let best=null,bsc=0,tie=false;
@@ -471,14 +558,17 @@ function stopTrack(){
  if(cs&&!CAMCALL)cs.getTracks().forEach(t=>t.stop());
  cs=null;CAMCALL=false;
 }
+let lastO="";
 function trackTick(){
  if(!VS||!cs)return;
  const O=sampleFace($("hv")).join("");if(!O)return;
+ const stable=O===lastO;lastO=O;
+ if(!stable)return;
  const d=detect(VS,O,TK);
  if(d.err){tkMsg(d.err);return}
  TK.f=d.f;TK.r=d.r;
- if(d.ok){pend=null;tkMsg("✓ متزامن مع مكعبك");return}
- if(pend===d.move){vm(d.move);pend=null;tkMsg("تم رصد الحركة "+d.move)}else pend=d.move;
+ if(d.ok){pend=null;setOri(d.f,d.r);tkMsg("✓ متزامن"+(sampleFace.found?"":" (منتصف الصورة)"));return}
+ if(pend===d.move){vm(d.move);pend=null;setOri(d.f,d.r);tkMsg("تم رصد الحركة "+d.move)}else pend=d.move;
 }
 const isLead=()=>!!cur&&(adm||GB[cur]===user.uid);
 let sct=0;
