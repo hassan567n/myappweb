@@ -57,6 +57,9 @@ nav button.on{color:#42e4dc}
 #fg{display:grid;grid:repeat(3,44px)/repeat(3,44px);gap:4px}#fg button{padding:0;border-radius:8px}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:120;background:#262850;padding:10px 16px;border-radius:12px;transition:opacity .3s}
 </style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c3aed">
 </head>
 <body>
 <div id="intro" onclick="endIntro()">
@@ -619,5 +622,7 @@ $("sv").onpointerdown=e=>{dr=[e.clientX,e.clientY];$("sv").setPointerCapture(e.p
 $("sv").onpointermove=e=>{if(!dr)return;ry+=(e.clientX-dr[0])*.6;rx-=(e.clientY-dr[1])*.6;dr=[e.clientX,e.clientY];rotC()};
 $("sv").onpointerup=()=>dr=null;
 </script>
+
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(console.error));}</script>
 </body>
 </html>
